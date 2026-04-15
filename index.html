@@ -37,9 +37,10 @@
         body { background-color: #0a0a0a; color: #f5f0e8; overflow-x: hidden; }
 
         /* Page transitions */
-        #page-content {
-            transition: opacity 0.35s ease, transform 0.35s ease;
-        }
+       #page-content {
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    min-height: 100vh; /* السطر ده هيخلي الحاوية تاخد طول الشاشة ويزق الفوتر لتحت */
+}
         #page-content.exiting {
             opacity: 0;
             transform: translateY(16px);
@@ -838,41 +839,50 @@
         }
     }
 
-    async function navigateTo(page) {
-        if (page === currentPage) return;
-        
-        const content = document.getElementById('page-content');
-        loadingBar(true);
+   // ضيفنا متغير جديد اسمه isInitialLoad قيمته الافتراضية false
+async function navigateTo(page, isInitialLoad = false) {
+    if (page === currentPage && !isInitialLoad) return;
+    
+    const content = document.getElementById('page-content');
+    loadingBar(true);
 
-        // Exit animation
+    // مش هنعمل أنيميشن الخروج ولا التأخير لو ده أول تحميل للصفحة
+    if (!isInitialLoad) {
         content.classList.add('exiting');
         await new Promise(r => setTimeout(r, 350));
-
-        // Load new page
-        currentPage = page;
-        const tpl = document.getElementById(pages[page]);
-        if (!tpl) return;
-        content.innerHTML = tpl.innerHTML;
-        
-        // Update nav active state
-        document.querySelectorAll('.nav-link, [data-page]').forEach(link => {
-            link.classList.remove('active');
-            if (link.dataset.page === page) link.classList.add('active');
-        });
-
-        // Enter animation
-        content.classList.remove('exiting');
-        content.classList.add('entering');
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        
-        await new Promise(r => setTimeout(r, 20));
-        content.classList.remove('entering');
-        
-        loadingBar(false);
-        lucide.createIcons();
-        initPageAnimations(page);
     }
 
+    // Load new page
+    currentPage = page;
+    const tpl = document.getElementById(pages[page]);
+    if (!tpl) return;
+    content.innerHTML = tpl.innerHTML;
+    
+    // Update nav active state
+    document.querySelectorAll('.nav-link, [data-page]').forEach(link => {
+        link.classList.remove('active');
+        if (link.dataset.page === page) link.classList.add('active');
+    });
+
+    // Enter animation
+    content.classList.remove('exiting');
+    content.classList.add('entering');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    
+    await new Promise(r => setTimeout(r, 20));
+    content.classList.remove('entering');
+    
+    loadingBar(false);
+    lucide.createIcons();
+    initPageAnimations(page);
+}
+
+// تعديل جزء البداية عشان يبعت true لـ isInitialLoad
+document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+    currentPage = ''; // تصفير الصفحة الحالية عشان يقبل يحمل الرئيسية
+    navigateTo('home', true); // تحميل الصفحة الرئيسية بدون تأخير
+});
     function initPageAnimations(page) {
         gsap.registerPlugin(ScrollTrigger);
         ScrollTrigger.getAll().forEach(t => t.kill());
